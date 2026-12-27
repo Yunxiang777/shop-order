@@ -57,10 +57,11 @@
       const body = el('div', 'product-body');
       body.append(el('div', 'product-name', p.name));
       if (p.description) body.append(el('div', 'product-meta', p.description));
-      const stock = p.stock === null ? '' : p.stock === 0 ? '，已售完' : p.stock <= 10 ? `，剩 ${p.stock} 份` : '';
+      /* 不限量時後端回傳 null，但 google.script.run 可能讓欄位變成 undefined，所以用 == 一併判斷 */
+      const stock = p.stock == null ? '' : p.stock === 0 ? '，已售完' : p.stock <= 10 ? `，剩 ${p.stock} 份` : '';
       body.append(el('div', '', money(p.price) + stock));
 
-      const max = Math.min(99, p.stock === null ? 99 : p.stock);
+      const max = Math.min(99, p.stock == null ? 99 : p.stock);
       const stepper = el('div', 'stepper');
       const minus = el('button', '', '−');
       const plus = el('button', '', '+');
