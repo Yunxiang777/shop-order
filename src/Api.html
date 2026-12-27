@@ -1,0 +1,16 @@
+<script>
+  /* 所有後端呼叫都集中在這裡。日後前端搬到外部主機時，只需改這個檔案。 */
+  const api = (() => {
+    const call = (method, ...args) =>
+      new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler((res) => (res && res.ok ? resolve(res.data) : reject(new Error((res && res.message) || '系統忙碌中，請稍後再試'))))
+          .withFailureHandler(() => reject(new Error('連線失敗，請確認網路後再試一次')))
+          [method](...args);
+      });
+    return {
+      getShopData: () => call('getShopData'),
+      createOrder: (order) => call('createOrder', order),
+    };
+  })();
+</script>

@@ -1,0 +1,21 @@
+<style>
+  :root { --brand: #1f5c4a; --line: #dfe4e1; }
+  body { font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; color: #1d2623; padding-bottom: 7rem; }
+  [hidden] { display: none !important; }
+  h1 { font-size: 1.75rem; font-weight: 700; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; }
+  .shop-header { background: var(--brand); color: #fff; padding: 1.5rem 0; overflow-wrap: anywhere; }
+  .product { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+  .product img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; flex: none; }
+  .product-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .product-name { font-weight: 600; }
+  .product-meta { font-size: .875rem; color: #5a6661; }
+  .stepper { display: flex; align-items: center; flex: none; }
+  .stepper button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: #fff; font-size: 1.25rem; line-height: 1; }
+  .stepper button:disabled { opacity: .35; }
+  .stepper output { width: 2.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .order-bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); padding: .75rem 0; z-index: 10; }
+  .btn-order { --bs-btn-color: #fff; --bs-btn-bg: var(--brand); --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #174738; --bs-btn-active-color: #fff; --bs-btn-active-bg: #174738; --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: var(--brand); min-height: 44px; padding-inline: 1.5rem; }
+  .trap { position: absolute; left: -9999px; }
+  #done-id { font-size: 2rem; font-weight: 700; color: var(--brand); }
+</style>

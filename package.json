@@ -1,0 +1,11 @@
+{
+  "name": "shop-order",
+  "version": "1.0.0",
+  "private": true,
+  "description": "小店訂購單：Google Apps Script + Google Sheet",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "login": "clasp login",
+    "push": "clasp push"
+  }
+}

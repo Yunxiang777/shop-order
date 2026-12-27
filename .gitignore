@@ -1,0 +1,33 @@
+# clasp：登入憑證與專案 ID
+.clasprc.json
+.clasp.json
+
+# 金鑰與環境變數
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+client_secret*.json
+service-account*.json
+
+# 從試算表匯出的檔案（可能含顧客個資）
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+exports/
+
+# 個人的 AI 工具設定
+CLAUDE.local.md
+.claude/settings.local.json
+
+# 其他
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

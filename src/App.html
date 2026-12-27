@@ -1,0 +1,175 @@
+<script>
+  (() => {
+    const $ = (id) => document.getElementById(id);
+    const money = (n) => 'NT$ ' + n.toLocaleString('zh-TW');
+    const cart = new Map();
+    let shop;
+    let products = [];
+    let requestId = newId();
+    let sending = false;
+
+    function newId() {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+      return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-');
+    }
+
+    /* 一律用 textContent，不用 innerHTML，避免 XSS */
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function showError(message) {
+      $('error').textContent = message || '';
+      $('error').hidden = !message;
+    }
+
+    const totals = () =>
+      products.reduce(
+        (sum, p) => {
+          const qty = cart.get(p.id) || 0;
+          return { count: sum.count + qty, total: sum.total + qty * p.price };
+        },
+        { count: 0, total: 0 }
+      );
+
+    function refresh() {
+      const { count, total } = totals();
+      $('count').textContent = count;
+      $('total').textContent = money(total);
+      $('submit').disabled = sending || !count || !shop.accepting;
+      $('submit').textContent = sending ? '送出中…' : '送出訂單';
+    }
+
+    function productRow(p) {
+      const row = el('div', 'product');
+      if (p.image) {
+        const img = el('img');
+        img.src = p.image;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.onerror = () => img.remove();
+        row.append(img);
+      }
+      const body = el('div', 'product-body');
+      body.append(el('div', 'product-name', p.name));
+      if (p.description) body.append(el('div', 'product-meta', p.description));
+      const stock = p.stock === null ? '' : p.stock === 0 ? '，已售完' : p.stock <= 10 ? `，剩 ${p.stock} 份` : '';
+      body.append(el('div', '', money(p.price) + stock));
+
+      const max = Math.min(99, p.stock === null ? 99 : p.stock);
+      const stepper = el('div', 'stepper');
+      const minus = el('button', '', '−');
+      const plus = el('button', '', '+');
+      const qty = el('output', '', '0');
+      minus.type = plus.type = 'button';
+      minus.setAttribute('aria-label', `減少 ${p.name}`);
+      plus.setAttribute('aria-label', `增加 ${p.name}`);
+      const update = (change) => {
+        const next = Math.max(0, Math.min(max, (cart.get(p.id) || 0) + change));
+        cart.set(p.id, next);
+        qty.textContent = next;
+        minus.disabled = next === 0;
+        plus.disabled = next >= max;
+        refresh();
+      };
+      minus.onclick = () => update(-1);
+      plus.onclick = () => update(1);
+      stepper.append(minus, qty, plus);
+      row.append(body, stepper);
+      update(0);
+      return row;
+    }
+
+    function fillSelect(select, options) {
+      const previous = select.value;
+      select.replaceChildren(new Option('請選擇', ''), ...options.map(([value, label]) => new Option(label, value)));
+      if (options.some(([value]) => value === previous)) select.value = previous;
+    }
+
+    function pickupDates() {
+      const dates = [];
+      const end = new Date(shop.maxDate + 'T00:00:00Z');
+      for (let d = new Date(shop.minDate + 'T00:00:00Z'); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+        const day = d.getUTCDay();
+        if (shop.closedDays.includes(day)) continue;
+        dates.push([d.toISOString().slice(0, 10), `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日一二三四五六'[day]}）`]);
+      }
+      return dates;
+    }
+
+    async function load() {
+      $('loading').hidden = false;
+      $('loading').textContent = '商品載入中…';
+      $('order-form').hidden = true;
+      $('done').hidden = true;
+      showError('');
+      try {
+        const data = await api.getShopData();
+        shop = data.shop;
+        products = data.products;
+        cart.clear();
+        $('shop-name').textContent = shop.name;
+        $('shop-info').textContent = [shop.address, shop.phone].filter(Boolean).join('　');
+        const notice = [shop.accepting ? '' : '目前暫停接單。', shop.announcement].filter(Boolean).join(' ');
+        $('notice').textContent = notice;
+        $('notice').hidden = !notice;
+        $('products').replaceChildren(...(products.length ? products.map(productRow) : [el('p', '', '目前沒有上架商品。')]));
+        fillSelect($('pickup-date'), pickupDates());
+        fillSelect($('pickup-slot'), shop.slots.map((s) => [s, s]));
+        refresh();
+        $('loading').hidden = true;
+        $('order-form').hidden = false;
+      } catch (err) {
+        $('loading').textContent = err.message;
+      }
+    }
+
+    $('order-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (sending) return;
+      const invalid = [...event.target.elements].find((f) => f.willValidate && !f.checkValidity());
+      if (invalid) {
+        showError(`請填寫${invalid.labels[0].textContent}`);
+        invalid.focus();
+        return;
+      }
+      showError('');
+      sending = true;
+      refresh();
+      try {
+        const pickup = $('pickup-date').selectedOptions[0].textContent + ' ' + $('pickup-slot').value;
+        const result = await api.createOrder({
+          requestId,
+          name: $('name').value,
+          phone: $('phone').value,
+          note: $('note').value,
+          pickupDate: $('pickup-date').value,
+          pickupSlot: $('pickup-slot').value,
+          website: $('website').value,
+          expectedTotal: totals().total,
+          items: [...cart].filter(([, qty]) => qty > 0).map(([id, qty]) => ({ id, qty })),
+        });
+        /* 成功才換新識別碼；失敗重送時沿用，後端才能擋下重複訂單 */
+        requestId = newId();
+        $('order-form').hidden = true;
+        $('done-id').textContent = result.orderId;
+        $('done-detail').textContent = `${pickup} 取貨，應付 ${money(result.total)}`;
+        $('done').hidden = false;
+        $('done').focus();
+        $('note').value = '';
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        sending = false;
+        refresh();
+      }
+    });
+
+    $('again').addEventListener('click', load);
+    load();
+  })();
+</script>
